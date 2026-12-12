@@ -1,0 +1,1580 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Ring Escape — Prototype</title>
+    <style>
+      :root {
+        --bg: #0a1130;
+        --bg-deep: #07091f;
+        --panel: #151f4d;
+        --panel-2: #1a2658;
+        --panel-edge: #2e3d7d;
+        --ink: #f2f4ff;
+        --muted: #aab6e3;
+        --gold: #f2b134;
+        --gold-soft: #ffd166;
+        --gold-ink: #241a02;
+        --teal: #7fe0d4;
+        --pink: #f6c6ea;
+        --good: #7fe0a8;
+        --bad: #ff9d9d;
+        --bottom-pad: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background:
+          radial-gradient(600px 500px at 85% -5%, rgba(242,177,52,.16), transparent 60%),
+          radial-gradient(700px 600px at -10% 30%, rgba(94,84,199,.28), transparent 60%),
+          radial-gradient(500px 400px at 50% 110%, rgba(20,120,110,.18), transparent 60%),
+          var(--bg-deep);
+        color: var(--ink);
+        font-family: "Avenir Next", Avenir, "Segoe UI", system-ui, -apple-system, sans-serif;
+        -webkit-tap-highlight-color: transparent;
+        padding-bottom: var(--bottom-pad);
+      }
+      main {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 20px 18px 28px;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+      }
+      section[hidden] { display: none !important; }
+      section { display: flex; flex-direction: column; flex: 1; }
+
+      /* ---------- Intro / message (first screen) ---------- */
+      #screen-intro { text-align: center; position: relative; overflow: hidden; }
+      .intro-rings { position: relative; width: 190px; height: 190px; margin: 28px auto 6px; }
+      .intro-rings i { position: absolute; inset: 0; border-radius: 50%; border: 3px solid transparent; display: block; }
+      .intro-rings i:nth-child(1){ inset: 0; border-top-color:#a8d8ea; border-right-color:#a8d8ea; box-shadow: 0 0 24px rgba(168,216,234,.25); }
+      .intro-rings i:nth-child(2){ inset: 26px; border-top-color:#f6c6ea; border-left-color:#f6c6ea; box-shadow: 0 0 24px rgba(246,198,234,.22); }
+      .intro-rings i:nth-child(3){ inset: 52px; border-bottom-color:#ffd166; border-right-color:#ffd166; box-shadow: 0 0 24px rgba(255,209,102,.30); }
+      .intro-rings b { position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:var(--gold-soft); box-shadow:0 0 20px rgba(255,209,102,.95); display:block; }
+      @media (prefers-reduced-motion: no-preference){ .intro-rings{ animation: spinSlow2 24s linear infinite; } @keyframes spinSlow2{ to{ transform: rotate(360deg);} } }
+      .intro-brand { font-size: .82rem; font-weight: 900; letter-spacing: .28em; color: var(--muted); margin: 10px 0 22px; }
+      .intro-brand span{ color: var(--gold-soft); }
+      .intro-hook { font-size: clamp(2rem, 9.5vw, 3.1rem); font-weight: 900; line-height: 1.12; letter-spacing: -.01em; margin: 0 auto 18px; max-width: 16ch; }
+      .intro-hook em { font-style: normal; color: var(--gold-soft); }
+      .intro-turn { font-size: clamp(1.15rem, 5vw, 1.4rem); font-weight: 800; line-height: 1.4; color: var(--ink); margin: 0 auto 12px; max-width: 26ch; }
+      .intro-brain { font-size: 1rem; line-height: 1.5; color: var(--muted); margin: 0 auto; max-width: 32ch; }
+      .intro-brain strong{ color: var(--teal); }
+      .intro-cta-wrap { margin-top: auto; padding-top: 36px; }
+      .intro-note { text-align:center; color: var(--muted); font-size:.86rem; margin: 12px 0 0; }
+
+      /* ---------- Setup ---------- */
+      .hero { position: relative; text-align: center; padding: 18px 0 4px; overflow: hidden; }
+      .hero-rings { position: absolute; left: 50%; top: 44px; width: 210px; height: 210px; transform: translate(-50%,-50%); pointer-events: none; opacity: .9; }
+      .hero-rings i { position: absolute; inset: 0; border-radius: 50%; border: 3px solid transparent; display: block; }
+      .hero-rings i:nth-child(1){ inset: 0; border-top-color:#a8d8ea; border-right-color:#a8d8ea; box-shadow: 0 0 22px rgba(168,216,234,.25); }
+      .hero-rings i:nth-child(2){ inset: 28px; border-top-color:#f6c6ea; border-left-color:#f6c6ea; box-shadow: 0 0 22px rgba(246,198,234,.22); }
+      .hero-rings i:nth-child(3){ inset: 56px; border-bottom-color:#ffd166; border-right-color:#ffd166; box-shadow: 0 0 22px rgba(255,209,102,.28); }
+      .hero-rings b { position:absolute; left:50%; top:50%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:var(--gold-soft); box-shadow:0 0 18px rgba(255,209,102,.9); display:block; }
+      @media (prefers-reduced-motion: no-preference){ .hero-rings{ animation: spinSlow 22s linear infinite; } @keyframes spinSlow{ to{ transform: translate(-50%,-50%) rotate(360deg);} } }
+      .game-title {
+        position: relative;
+        margin: 64px 0 10px;
+        text-align: center;
+        font-size: clamp(2.6rem, 12vw, 3.9rem);
+        font-weight: 900;
+        letter-spacing: 0.12em;
+        line-height: 0.95;
+      }
+      .game-title .accent { color: var(--gold-soft); text-shadow: 0 0 28px rgba(255,209,102,.35); }
+      .hook {
+        position: relative; text-align: center; margin: 0 auto 8px; max-width: 30ch;
+        font-size: 1.22rem; font-weight: 800; line-height: 1.35; color: var(--ink);
+      }
+      .turn {
+        position: relative; text-align: center; margin: 0 auto 8px; max-width: 34ch;
+        font-size: 1.02rem; line-height: 1.45; color: var(--gold-soft); font-weight: 700;
+      }
+      .brain-line {
+        position: relative; text-align: center; margin: 0 auto 6px; max-width: 36ch;
+        font-size: .95rem; line-height: 1.45; color: var(--muted);
+      }
+      .brain-line strong{ color: var(--teal); }
+      .helper {
+        text-align: center;
+        color: var(--muted);
+        font-size: .92rem;
+        margin: 10px 0 0;
+      }
+      /* Mode choice — the first, unmistakable choice */
+      .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 420px){ .mode-grid{ grid-template-columns: 1fr; } }
+      .mode-card {
+        appearance:none; cursor:pointer; text-align:left; font:inherit; color:var(--ink);
+        background: linear-gradient(160deg, var(--panel-2), var(--panel));
+        border: 2px solid var(--panel-edge); border-radius: 20px; padding: 18px 16px 16px; min-height: 132px;
+        touch-action: manipulation; position: relative;
+      }
+      .mode-card .mode-kicker{ display:block; font-size:.72rem; letter-spacing:.16em; font-weight:800; color:var(--muted); text-transform:uppercase; margin-bottom:6px; }
+      .mode-card .mode-title{ display:block; font-size:1.35rem; font-weight:900; letter-spacing:.03em; line-height:1.05; text-transform: uppercase; }
+      .mode-card .mode-desc{ display:block; margin-top:7px; font-size:.90rem; line-height:1.4; color:var(--muted); }
+      .mode-card .mode-badge{ display:inline-block; margin-top:10px; font-size:.72rem; font-weight:900; letter-spacing:.08em; padding:5px 8px; border-radius:999px; background:#2a2110; color:var(--gold-soft); border:1px solid rgba(255,209,102,.45); }
+      .mode-card[aria-pressed="true"]{ border-color: var(--gold); background: linear-gradient(160deg,#232f6b,#182453); box-shadow: 0 0 0 1px rgba(242,177,52,.25), 0 12px 32px rgba(0,0,0,.28), 0 0 28px rgba(242,177,52,.12); }
+      .mode-card[aria-pressed="true"] .mode-desc{ color:#d3dbff; }
+      .mode-card[aria-pressed="true"] .mode-kicker{ color:var(--gold-soft); }
+      .limit-card {
+        background: linear-gradient(160deg,#2a2110,#1c1a2e); border:2px solid rgba(255,209,102,.55); border-radius:20px; padding:16px;
+        box-shadow: 0 0 28px rgba(242,177,52,.10);
+      }
+      .limit-card .lc-title{ font-size:1.12rem; font-weight:900; line-height:1.25; }
+      .limit-card .lc-title span{ color:var(--gold-soft); }
+      .limit-card p{ margin:7px 0 0; color:#e6ddc2; font-size:.93rem; line-height:1.45; }
+      .limit-card .lc-safe{ margin-top:8px; font-size:.84rem; color:var(--muted); }
+      .group-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 18px 2px 10px;
+      }
+      .choice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .choice-stack { display: flex; flex-direction: column; gap: 10px; }
+      .choice {
+        appearance: none;
+        border: 2px solid var(--panel-edge);
+        background: linear-gradient(160deg, var(--panel-2), var(--panel));
+        color: var(--ink);
+        border-radius: 18px;
+        padding: 16px 12px 14px;
+        min-height: 64px;
+        font: inherit;
+        cursor: pointer;
+        text-align: center;
+        touch-action: manipulation;
+      }
+      .choice .choice-name { display: block; font-size: 1.25rem; font-weight: 800; letter-spacing: 0.04em; }
+      .choice .choice-sub { display: block; margin-top: 5px; font-size: 0.85rem; color: var(--muted); line-height: 1.35; }
+      .choice[aria-pressed="true"] { border-color: var(--gold); background: #1b2653; }
+      .choice[aria-pressed="true"] .choice-sub { color: #c9d2f2; }
+      .choice-call { padding: 18px 10px; }
+      .choice-call .choice-name { font-size: 1.05rem; line-height: 1.3; }
+      .choice-wide { text-align: left; padding: 14px 16px 12px; min-height: 0; }
+      .choice-wide .choice-name { font-size: 1.15rem; }
+      .choice-wide .choice-song { font-size: 0.92rem; font-weight: 600; letter-spacing: 0; color: var(--muted); margin-left: 8px; }
+      .choice-wide[aria-pressed="true"] .choice-song { color: #c9d2f2; }
+      .choice-wide .choice-rule { display: block; margin-top: 4px; font-size: 0.92rem; line-height: 1.35; color: #c9d2f2; }
+
+      .level-row {
+        display: flex; align-items: center; justify-content: space-between;
+        background: var(--panel);
+        border: 2px solid var(--panel-edge);
+        border-radius: 16px;
+        padding: 8px 10px;
+        min-height: 64px;
+      }
+      .level-step {
+        appearance: none; border: none; background: transparent; color: var(--gold-soft);
+        font: inherit; font-size: 1.6rem; font-weight: 800;
+        width: 48px; height: 48px; border-radius: 12px; cursor: pointer;
+        touch-action: manipulation;
+      }
+      .level-step:disabled { color: #46548c; cursor: default; }
+      .level-text { text-align: center; }
+      .level-text .level-name { font-size: 1.15rem; font-weight: 800; }
+      .level-text .level-sub { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+
+      .btn-gold {
+        appearance: none; border: none; cursor: pointer;
+        background: linear-gradient(180deg, var(--gold-soft), var(--gold)); color: var(--gold-ink);
+        font: inherit; font-size: 1.22rem; font-weight: 900; letter-spacing: 0.06em;
+        border-radius: 20px; padding: 18px 20px; min-height: 66px;
+        width: 100%; touch-action: manipulation;
+        box-shadow: 0 10px 28px rgba(242,177,52,.28), 0 2px 0 rgba(0,0,0,.2);
+      }
+      .btn-gold:active { background: var(--gold-soft); }
+      .btn-gold:disabled { opacity: .42; filter: grayscale(.35); cursor: not-allowed; box-shadow: none; }
+      .btn-gold:disabled:active { background: linear-gradient(180deg, var(--gold-soft), var(--gold)); }
+      .btn-ghost {
+        appearance: none; cursor: pointer;
+        background: transparent; color: var(--ink);
+        border: 2px solid var(--panel-edge);
+        font: inherit; font-size: 1.05rem; font-weight: 700;
+        border-radius: 18px; padding: 14px 24px; min-height: 56px;
+        width: 100%; touch-action: manipulation;
+      }
+      .start-wrap { margin-top: auto; padding-top: 28px; }
+      .streak-line { text-align: center; color: var(--gold-soft); font-weight: 700; margin: 14px 0 0; min-height: 1.2em; }
+
+      /* ---------- Running ---------- */
+      .hud { padding-top: 4px; }
+      .progress-track {
+        height: 10px; border-radius: 6px; background: #1a2450; overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%; width: 0%; background: var(--gold);
+        border-radius: 6px; transition: width 120ms linear;
+      }
+      .progress-label {
+        display: flex; justify-content: space-between; align-items: baseline;
+        font-size: 0.85rem; color: var(--muted); margin-top: 6px;
+      }
+      .progress-label .song-name { color: #c9d2f2; font-weight: 600; }
+      .hud-row {
+        display: flex; align-items: center; justify-content: space-between;
+        flex-wrap: wrap;
+        margin-top: 12px; gap: 6px 10px;
+      }
+      .hud-stat { font-size: 0.88rem; color: var(--muted); white-space: nowrap; }
+      .hud-stat b { color: var(--ink); font-size: 1.05rem; }
+      .hud-stat .mult { color: var(--gold-soft); }
+      .tap-hint {
+        text-align: center; margin: 12px 0 0;
+        font-size: 0.95rem; font-weight: 700; color: var(--gold-soft);
+        letter-spacing: 0.04em;
+      }
+      .tap-hint.gone { visibility: hidden; }
+      .canvas-wrap {
+        flex: 1; display: flex; align-items: center; justify-content: center;
+        padding: 14px 0 6px;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        border-radius: 12px;
+      }
+      .run-status {
+        min-height: 1.5em; text-align: center; font-weight: 700;
+        color: var(--gold-soft); font-size: 1rem; padding-bottom: 6px;
+      }
+      .run-topbar {
+        display: flex; align-items: center; justify-content: space-between;
+        min-height: 44px; margin-bottom: 2px; gap: 10px;
+      }
+      .quit-timer {
+        font-size: .82rem; color: var(--muted); font-weight: 600; letter-spacing: .02em;
+      }
+      .quit-timer b { color: #c9d2f2; font-weight: 800; }
+      .btn-quit {
+        appearance: none; cursor: pointer; flex: 0 0 auto;
+        width: 44px; height: 44px; border-radius: 50%;
+        border: 2px solid rgba(255,209,102,.65);
+        background: #2a2110; color: var(--gold-soft);
+        font-size: 1.35rem; line-height: 1; font-weight: 900;
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 0 18px rgba(242,177,52,.22);
+        touch-action: manipulation;
+      }
+      .btn-quit:active { background: #3a2f14; transform: scale(.96); }
+      .btn-quit[hidden] { display: none !important; }
+
+      /* ---------- Result ---------- */
+      .result-word {
+        margin: 42px 0 4px; text-align: center;
+        font-size: clamp(2.2rem, 10vw, 3.4rem); font-weight: 900; letter-spacing: 0.06em;
+        text-shadow: 0 0 30px rgba(255,209,102,.22);
+      }
+      .result-sub { text-align: center; color: var(--muted); font-size: 1.05rem; margin: 0 0 10px; }
+      .gate-result {
+        text-align: center; color: var(--gold-soft); font-size: 1rem; font-weight: 700;
+        margin: 0 0 26px;
+      }
+      .stat-list {
+        background: var(--panel); border: 2px solid var(--panel-edge); border-radius: 16px;
+        padding: 6px 18px; margin-bottom: 14px;
+      }
+      .stat-line {
+        display: flex; justify-content: space-between; align-items: baseline;
+        padding: 12px 0; border-bottom: 1px solid #22305f; font-size: 1rem;
+      }
+      .stat-line:last-child { border-bottom: none; }
+      .stat-line .k { color: var(--muted); }
+      .stat-line .v { font-weight: 800; font-size: 1.1rem; }
+      .call-verdict { text-align: center; font-size: 1.1rem; font-weight: 700; margin: 8px 0 4px; min-height: 1.4em; }
+      .call-verdict.right { color: var(--good); }
+      .call-verdict.wrong { color: var(--bad); }
+      .result-streak { text-align: center; color: var(--gold-soft); font-weight: 800; font-size: 1.15rem; margin: 6px 0 0; }
+      .result-buttons { margin-top: auto; padding-top: 26px; display: flex; flex-direction: column; gap: 10px; }
+
+      /* ---------- DUO ---------- */
+      .mode-grid-duo { margin-top: 12px; }
+      .duo-card-btn { width: 100%; border-color: rgba(127,224,212,.55) !important; background: linear-gradient(160deg,#123a3a,#182453) !important; }
+      .duo-card-btn[aria-pressed="true"]{ border-color: var(--teal) !important; box-shadow: 0 0 0 1px rgba(127,224,212,.3), 0 12px 32px rgba(0,0,0,.28), 0 0 28px rgba(127,224,212,.14) !important; }
+      .duo-panel { background: linear-gradient(160deg,#0f2f35,#151f4d); border:2px solid rgba(127,224,212,.5); border-radius:20px; padding:16px; box-shadow: 0 0 28px rgba(127,224,212,.10); }
+      .duo-panel .lc-title span{ color: var(--teal); }
+      .duo-panel p{ margin:7px 0 0; color:#d8f3ef; font-size:.93rem; line-height:1.45; }
+      .duo-panel .lc-safe{ color: var(--muted); font-size:.84rem; }
+      .duo-field-label{ font-size:.78rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--teal); margin:16px 0 8px; }
+      .duo-input{ width:100%; background:#0a1130; border:2px solid var(--panel-edge); border-radius:14px; color:var(--ink); font:inherit; font-size:1rem; font-weight:700; padding:13px 14px; outline:none; }
+      .duo-input:focus{ border-color: var(--teal); }
+      .chip-row{ display:flex; flex-wrap:wrap; gap:8px; }
+      .chip{ appearance:none; cursor:pointer; font:inherit; font-weight:800; font-size:.95rem; color:var(--ink); background:#1a2658; border:2px solid var(--panel-edge); border-radius:999px; padding:10px 14px; min-height:44px; touch-action:manipulation; }
+      .chip[aria-pressed="true"]{ border-color: var(--teal); background:#123a3a; color:#fff; box-shadow:0 0 0 1px rgba(127,224,212,.35); }
+      .chip small{ display:block; font-size:.72rem; font-weight:700; color:var(--muted); margin-top:2px; }
+      .chip[aria-pressed="true"] small{ color:#bfeee8; }
+      .duo-summary{ margin-top:14px; background:rgba(0,0,0,.22); border:1px solid rgba(127,224,212,.35); border-radius:14px; padding:12px 14px; font-size:.92rem; line-height:1.5; color:#e6fffc; }
+      .duo-summary b{ color: var(--teal); }
+      .duo-run-bar{ display:flex; align-items:center; justify-content:space-between; gap:10px; background:#123a3a; border:1px solid rgba(127,224,212,.45); border-radius:999px; padding:8px 12px; margin-bottom:10px; font-size:.84rem; font-weight:800; }
+      .duo-run-bar span{ color:var(--muted); font-weight:700; }
+      .duo-run-bar b{ color:var(--teal); }
+      /* Duo timer screen */
+      #screen-duo{ text-align:center; }
+      .duo-timer-big{ font-size:clamp(3.4rem,18vw,5.2rem); font-weight:900; letter-spacing:.04em; line-height:1; margin:18px 0 6px; font-variant-numeric:tabular-nums; }
+      .duo-timer-sub{ color:var(--muted); font-size:1rem; line-height:1.5; margin:0 auto; max-width:34ch; }
+      .duo-timer-sub b{ color:var(--ink); }
+      .duo-players{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:20px 0 14px; text-align:left; }
+      @media(max-width:380px){ .duo-players{ grid-template-columns:1fr; } }
+      .duo-player{ background:var(--panel); border:2px solid var(--panel-edge); border-radius:18px; padding:14px; }
+      .duo-player .dp-name{ font-weight:900; font-size:1.05rem; display:flex; align-items:center; gap:8px; }
+      .live-dot{ width:10px; height:10px; border-radius:50%; background:var(--good); box-shadow:0 0 12px rgba(127,224,168,.8); flex:0 0 auto; }
+      .duo-player .dp-status{ color:var(--good); font-size:.88rem; font-weight:700; margin-top:6px; }
+      .duo-player .dp-note{ color:var(--muted); font-size:.84rem; margin-top:4px; line-height:1.4; }
+      .duo-stake-box{ background:#2a2110; border:1px solid rgba(255,209,102,.5); border-radius:16px; padding:13px 14px; text-align:left; font-size:.93rem; line-height:1.5; color:#e6ddc2; }
+      .duo-stake-box b{ color:var(--gold-soft); }
+      .duo-actions{ margin-top:auto; padding-top:22px; display:flex; flex-direction:column; gap:10px; }
+      .btn-danger-ghost{ appearance:none; cursor:pointer; background:transparent; color:#ffb3b3; border:2px solid rgba(255,157,157,.55); font:inherit; font-size:1rem; font-weight:800; border-radius:18px; padding:14px 16px; min-height:56px; width:100%; touch-action:manipulation; }
+      .duo-outcome{ background:var(--panel); border:2px solid var(--panel-edge); border-radius:20px; padding:20px 16px; margin-top:18px; }
+      .duo-outcome h3{ margin:0 0 8px; font-size:1.5rem; line-height:1.2; }
+      .duo-outcome p{ color:var(--muted); line-height:1.55; margin:0; }
+      .duo-outcome p b{ color:var(--ink); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <!-- ================= INTRO / MESSAGE (first screen) ================= -->
+      <section id="screen-intro" aria-label="Welcome">
+        <div class="intro-rings" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+        <p class="intro-brand">RING <span>ESCAPE</span></p>
+        <h1 class="intro-hook">People guilt you for <em>dumb scrolling.</em> You blame yourself too.</h1>
+        <p class="intro-turn">Skip the guilt. Play first, scroll after — no guilt.</p>
+        <p class="intro-brain">Dumb scrolling switches your brain <strong>off</strong>. This switches it <strong>on</strong> — call it, time it, beat the song.</p>
+        <div class="intro-cta-wrap">
+          <button type="button" class="btn-gold" id="btn-continue">PLAY FIRST →</button>
+          <p class="intro-note">40 seconds of fun, standing where the scroll starts.</p>
+        </div>
+      </section>
+
+      <!-- ================= SETUP ================= -->
+      <section id="screen-setup" hidden aria-label="Game setup">
+        <div class="hero">
+          <div class="hero-rings" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+          <h1 class="game-title">RING<br /><span class="accent">ESCAPE</span></h1>
+          <p class="helper">Tap a gap to arm it — the next ball that reaches it escapes.</p>
+        </div>
+
+        <p class="group-label" id="label-mode">How do you want to play?</p>
+        <div class="mode-grid" role="group" aria-labelledby="label-mode">
+          <button type="button" class="mode-card" id="mode-play" aria-pressed="true">
+            <span class="mode-kicker">Just for fun</span>
+            <span class="mode-title">Just Play</span>
+            <span class="mode-desc">The game, pure and simple. You pick Easy, Medium or Hard.</span>
+          </button>
+          <button type="button" class="mode-card" id="mode-limit" aria-pressed="false">
+            <span class="mode-kicker">Brain on · Scroll limited</span>
+            <span class="mode-title">Limit My Scroll</span>
+            <span class="mode-desc">This stands before your social apps. Beat it to earn them.</span>
+            <span class="mode-badge">HARDEST LEVEL ONLY</span>
+          </button>
+        </div>
+        <div class="mode-grid-duo">
+          <button type="button" class="mode-card duo-card-btn" id="mode-duo" aria-pressed="false">
+            <span class="mode-kicker">New · Play together</span>
+            <span class="mode-title">DUO 👥</span>
+            <span class="mode-desc">Pair with a friend. Play the same run at the same time, then stay off social together. You choose the timer. You choose the price. If one of you hits Ignore, the <strong style="color:#fff">other</strong> person pays it — so you protect each other.</span>
+            <span class="mode-badge" style="background:#123a3a;color:#7fe0d4;border-color:rgba(127,224,212,.5)">YOU CHOOSE THE TIMER + PRICE</span>
+          </button>
+        </div>
+
+        <div id="limit-note" hidden>
+          <p class="group-label">Your gate — always Hard</p>
+          <div class="limit-card">
+            <div class="lc-title">HARD <span>· “In the Hall of the Mountain King”</span></div>
+            <p>Miss the gap and the ball splits. Get them <strong>ALL</strong> out before the music ends — then you scroll, lighter.</p>
+            <p class="lc-safe">Music ends first? You lose the run — then choose <strong>Play Again</strong> to earn it, or <strong>Scroll Anyway</strong>. Losing costs the win, never access.</p>
+            <p class="lc-safe">Social apps only. Calls, 911 and emergency apps are never blocked.</p>
+            <p class="lc-safe">Stuck? After 2 minutes an ✕ appears — tap it and you're through anyway. You played first, that counts.</p>
+          </div>
+        </div>
+
+        <div id="duo-note" hidden>
+          <p class="group-label">DUO — set it up together</p>
+          <div class="duo-panel">
+            <div class="lc-title" style="font-weight:900;font-size:1.12rem">Play together. <span>Stay off together.</span></div>
+            <p>Same song, same rings, at the same time. Beat Hard together, then the timer starts — both off social until it hits zero.</p>
+            <p><strong style="color:#fff">The twist:</strong> if one person hits Ignore / Scroll Anyway during the timer, the <strong style="color:#fff">other</strong> person pays the price you both picked. You don't break it for yourself — you'd be costing your friend.</p>
+
+            <div class="duo-field-label">1 · Who are you pairing with?</div>
+            <input class="duo-input" id="duo-partner" type="text" maxlength="24" value="Best friend" aria-label="Your DUO partner's name" />
+
+            <div class="duo-field-label">2 · Choose your timer — you pick, not us</div>
+            <div class="chip-row" id="duo-timers" role="group" aria-label="Choose DUO timer">
+              <button type="button" class="chip" data-mins="5" aria-pressed="false">5 min</button>
+              <button type="button" class="chip" data-mins="10" aria-pressed="false">10 min</button>
+              <button type="button" class="chip" data-mins="15" aria-pressed="false">15 min</button>
+              <button type="button" class="chip" data-mins="20" aria-pressed="false">20 min</button>
+              <button type="button" class="chip" data-mins="30" aria-pressed="false">30 min</button>
+              <button type="button" class="chip" data-mins="45" aria-pressed="false">45 min</button>
+            </div>
+
+            <div class="duo-field-label">3 · Choose the price — if one hits Ignore, the other pays</div>
+            <div class="chip-row" id="duo-stakes" role="group" aria-label="Choose DUO price">
+              <button type="button" class="chip" data-stake="Fun forfeit" aria-pressed="false">Fun forfeit<small>e.g. silly dance, dishes</small></button>
+              <button type="button" class="chip" data-stake="Coffee / snack" aria-pressed="false">Coffee / snack<small>buys the other a treat</small></button>
+              <button type="button" class="chip" data-stake="Loser posts the win" aria-pressed="false">Posts the win<small>shares the other’s victory</small></button>
+              <button type="button" class="chip" data-stake="Just pride" aria-pressed="false">Just pride<small>no price, bragging rights</small></button>
+            </div>
+
+            <div class="duo-summary" id="duo-summary">You + <b>Best friend</b> · <b>Timer: not chosen yet</b> · <b>Price: not chosen yet</b> — tap your timer and price together. That tap is your agreement.</div>
+            <p class="lc-safe">Chosen together, up front — nothing surprise, nothing heavy. Keep it light and fun. Solo modes stay exactly as they were: no price, no guilt.</p>
+            <p class="lc-safe">Prototype note: on one phone this simulates your partner playing live on theirs. In the real app both phones sync.</p>
+          </div>
+        </div>
+
+        <div id="play-options">
+        <p class="group-label" id="label-difficulty">Difficulty</p>
+        <div class="choice-stack" role="group" aria-labelledby="label-difficulty">
+          <button type="button" class="choice choice-wide" id="diff-easy" aria-pressed="true">
+            <span class="choice-name">EASY<span class="choice-song">“Ode to Joy” — Beethoven</span></span>
+            <span class="choice-rule">One ball. No clock. Get it out.</span>
+          </button>
+          <button type="button" class="choice choice-wide" id="diff-medium" aria-pressed="false">
+            <span class="choice-name">MEDIUM<span class="choice-song">“Für Elise” — Beethoven</span></span>
+            <span class="choice-rule">One ball. Out before the music ends.</span>
+          </button>
+          <button type="button" class="choice choice-wide" id="diff-hard" aria-pressed="false">
+            <span class="choice-name">HARD<span class="choice-song">“In the Hall of the Mountain King” — Grieg</span></span>
+            <span class="choice-rule">Miss the gap and the ball splits. Get them ALL out before the music ends.</span>
+          </button>
+        </div>
+        </div>
+
+        <p class="group-label" id="label-call">Your call</p>
+        <div class="choice-row" role="group" aria-labelledby="label-call">
+          <button type="button" class="choice choice-call" id="call-out" aria-pressed="true">
+            <span class="choice-name">Out before the song ends</span>
+          </button>
+          <button type="button" class="choice choice-call" id="call-in" aria-pressed="false">
+            <span class="choice-name">Still in when the song ends</span>
+          </button>
+        </div>
+
+        <p class="group-label">Level</p>
+        <div class="level-row">
+          <button type="button" class="level-step" id="level-down" aria-label="Previous level">‹</button>
+          <div class="level-text">
+            <div class="level-name" id="level-name">Level 1</div>
+            <div class="level-sub" id="level-sub">2 rings</div>
+          </div>
+          <button type="button" class="level-step" id="level-up" aria-label="Next level">›</button>
+        </div>
+
+        <div class="start-wrap">
+          <button type="button" class="btn-gold" id="btn-start">START — JUST PLAY</button>
+          <p class="streak-line" id="setup-streak"></p>
+        </div>
+      </section>
+
+      <!-- ================= DUO TIMER ================= -->
+      <section id="screen-duo" hidden aria-label="DUO timer — stay off social together">
+        <p class="intro-brand" style="margin-top:10px">DUO · <span style="color:var(--teal)">STAY OFF TOGETHER</span></p>
+        <h2 style="margin:0;text-align:center;font-size:1.7rem;line-height:1.2">You both escaped.<br/>Now stay off together.</h2>
+        <div class="duo-timer-big" id="duo-countdown">--:--</div>
+        <p class="duo-timer-sub">Both phones off social until zero. Hit Ignore and <b>the other person</b> pays the price you chose.</p>
+        <div class="progress-track" style="margin-top:16px"><div class="progress-fill" id="duo-progress" style="background:var(--teal);width:100%"></div></div>
+        <div class="duo-players">
+          <div class="duo-player"><div class="dp-name"><span class="live-dot"></span>You</div><div class="dp-status" id="duo-you-status">● Off social — holding</div><div class="dp-note">If you hit Ignore, your partner pays.</div></div>
+          <div class="duo-player"><div class="dp-name"><span class="live-dot"></span><span id="duo-partner-name2">Best friend</span></div><div class="dp-status" id="duo-partner-status">● Off social — holding</div><div class="dp-note">If they hit Ignore, you pay.</div></div>
+        </div>
+        <div class="duo-stake-box" id="duo-stake-box">Price: not chosen yet — paid by the <b>other</b> person if someone hits Ignore.</div>
+
+        <div id="duo-live-actions" class="duo-actions">
+          <button type="button" class="btn-danger-ghost" id="btn-duo-my-ignore">I hit Ignore / Scroll Anyway</button>
+          <button type="button" class="btn-ghost" id="btn-duo-partner-ignore">Demo: partner hits Ignore</button>
+          <button type="button" class="btn-ghost" id="btn-duo-skip" style="font-size:.9rem;min-height:48px">Demo: skip to end of timer</button>
+        </div>
+
+        <div id="duo-outcome" class="duo-outcome" hidden>
+          <h3 id="duo-outcome-title">You both made it! 🎉</h3>
+          <p id="duo-outcome-text">Timer finished, nobody hit Ignore. You both win — streak + bragging rights for both.</p>
+          <div class="duo-actions">
+            <button type="button" class="btn-gold" id="btn-duo-again">PLAY DUO AGAIN</button>
+            <button type="button" class="btn-ghost" id="btn-duo-setup">Change setup</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= RUNNING ================= -->
+      <section id="screen-run" hidden aria-label="Game in progress">
+        <div id="duo-run-bar" class="duo-run-bar" hidden><span>👥 DUO with <b id="duo-run-partner">Best friend</b></span><span id="duo-run-detail">Timer + price: your choice</span></div>
+        <div class="run-topbar">
+          <span class="quit-timer" id="quit-timer">Exit ✕ in <b id="quit-countdown">2:00</b></span>
+          <button type="button" class="btn-quit" id="btn-quit" hidden aria-label="Exit game — you played first, you're through">✕</button>
+        </div>
+        <div class="hud">
+          <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+          <div class="progress-label">
+            <span class="song-name" id="song-name">Ode to Joy</span>
+            <span id="note-count">Note 0 of 32</span>
+          </div>
+          <div class="hud-row">
+            <span class="hud-stat">Score <b id="hud-score">0</b></span>
+            <span class="hud-stat">Multiplier <b class="mult" id="hud-mult">×1</b></span>
+            <span class="hud-stat">Rings left <b id="hud-rings">2</b></span>
+            <span class="hud-stat">Balls in <b id="hud-balls">1</b></span>
+          </div>
+        </div>
+        <p class="tap-hint" id="tap-hint">Tap a gap to arm it</p>
+        <div class="canvas-wrap">
+          <canvas id="game" aria-label="Ring Escape play field. Tap a ring's gap to arm it; the next ball that reaches the armed gap escapes."></canvas>
+        </div>
+        <p class="run-status" id="run-status"></p>
+      </section>
+
+      <!-- ================= RESULT ================= -->
+      <section id="screen-result" hidden aria-label="Run result">
+        <h2 class="result-word" id="result-word">ESCAPED!</h2>
+        <p class="result-sub" id="result-sub"></p>
+        <p class="gate-result" id="gate-line" hidden></p>
+        <div class="stat-list">
+          <div class="stat-line"><span class="k">Notes played</span><span class="v" id="res-notes">0</span></div>
+          <div class="stat-line"><span class="k">Rings shattered</span><span class="v" id="res-rings">0 of 2</span></div>
+          <div class="stat-line" id="res-balls-row" hidden><span class="k">Balls out</span><span class="v" id="res-balls">0 of 1</span></div>
+          <div class="stat-line"><span class="k">Score</span><span class="v" id="res-score">0</span></div>
+        </div>
+        <p class="call-verdict" id="call-verdict"></p>
+        <p class="result-streak" id="result-streak"></p>
+        <div class="result-buttons">
+          <button type="button" class="btn-gold" id="btn-next" hidden>NEXT LEVEL</button>
+          <button type="button" class="btn-gold" id="btn-again">PLAY AGAIN</button>
+          <button type="button" class="btn-ghost" id="btn-scroll" hidden>SCROLL ANYWAY</button>
+          <button type="button" class="btn-ghost" id="btn-setup">Change setup</button>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      "use strict";
+
+      /* ================= Melodies (public domain, as MIDI numbers) ================= */
+      // Ode to Joy — Beethoven. One full pass = 32 notes, loops on Easy.
+      var ODE_TO_JOY = [64,64,65,67, 67,65,64,62, 60,60,62,64, 64,62,62,
+                        64,64,65,67, 67,65,64,62, 60,60,62,64, 62,60,60];
+      // Für Elise — Beethoven, the famous opening, played once on Medium (28 notes).
+      // E5 D#5 E5 D#5 E5 B4 D5 C5 · A4 C4 E4 A4 · B4 E4 G#4 B4 · C5 E4 E5 ·
+      // E5 D#5 E5 D#5 E5 B4 D5 C5 · A4
+      var FUR_ELISE = [76,75,76,75,76,71,74,72, 69,60,64,69,
+                       71,64,68,71, 72,64,76,
+                       76,75,76,75,76,71,74,72, 69];
+      // In the Hall of the Mountain King — Grieg. One pass = 22 notes, played three times = 66.
+      var MOUNTAIN_KING = [59,61,62,64, 66,62,66, 66,67,64,67,
+                           59,61,62,64, 66,62,66, 63,66,70,71];
+
+      var DIFFS = {
+        easy: {
+          label: "Ode to Joy", melody: ODE_TO_JOY, passLen: 32, totalNotes: Infinity,
+          clock: false, multiply: false,
+          gapDeg: 70, rotBase: 0.32, accel: 0
+        },
+        medium: {
+          label: "Für Elise", melody: FUR_ELISE, passLen: 28, totalNotes: 28,
+          clock: true, multiply: false,
+          gapDeg: 55, rotBase: 0.45, accel: 0
+        },
+        hard: {
+          label: "In the Hall of the Mountain King", melody: MOUNTAIN_KING,
+          passLen: 22, totalNotes: 66,
+          clock: true, multiply: true,
+          gapDeg: 45, rotBase: 0.58, accel: 1.35
+        }
+      };
+
+      var RING_COLORS = ["#a8d8ea", "#f6c6ea", "#b8f1cc", "#ffe29a",
+                         "#d5aaff", "#ffb8b8", "#a3e7fc", "#f9f871"];
+      var LEVEL_RINGS = [2, 4, 8]; // level 1, 2, 3
+      var MAX_BALLS = 24;
+      var QUIT_AFTER = 120; // seconds — after 2 minutes the ✕ appears and the player can exit
+      var MISS_SECTOR = 40 * Math.PI / 180; // Hard: a wall hit within ±40° of the gap is a "miss"
+
+      /* ================= Player choices / session state (memory only) ================= */
+      var difficulty = "easy";
+      var playDifficulty = "easy"; // remembered Just Play pick
+      var mode = "play";            // "play" | "limit" | "duo" — limit & duo always run Hard
+      var duoPartner = "Best friend";
+      var duoTimerMins = null;
+      var duoStake = null;
+      var duoInterval = null;
+      var duoSecondsLeft = 0;
+      var duoTotalSeconds = 0;
+      var call = "out";           // "out" | "in"
+      var level = 1;              // currently selected level
+      var unlockedLevel = 1;
+      var streak = 0;
+      var hasEscaped = false;     // hides the "Tap the gap" hint after the first escape
+
+      /* ================= DOM ================= */
+      function $(id) { return document.getElementById(id); }
+      var scrIntro = $("screen-intro"), scrSetup = $("screen-setup"), scrRun = $("screen-run"), scrResult = $("screen-result"), scrDuo = $("screen-duo");
+      var canvas = $("game"), ctx = canvas.getContext("2d");
+
+      function show(screen) {
+        scrIntro.hidden = screen !== "intro";
+        scrSetup.hidden = screen !== "setup";
+        scrRun.hidden = screen !== "run";
+        scrResult.hidden = screen !== "result";
+        if (scrDuo) scrDuo.hidden = screen !== "duo";
+        if (screen !== "duo" && duoInterval) { clearInterval(duoInterval); duoInterval = null; }
+      }
+      $("btn-continue").addEventListener("click", function () { show("setup"); });
+
+      /* ================= Setup screen wiring ================= */
+      function setPressed(btn, on) { btn.setAttribute("aria-pressed", on ? "true" : "false"); }
+      function setDifficulty(d) {
+        difficulty = d;
+        if (mode === "play") playDifficulty = d;
+        setPressed($("diff-easy"), d === "easy");
+        setPressed($("diff-medium"), d === "medium");
+        setPressed($("diff-hard"), d === "hard");
+      }
+      function setMode(m) {
+        mode = m;
+        var isLimit = m === "limit";
+        var isDuo = m === "duo";
+        setPressed($("mode-play"), m === "play");
+        setPressed($("mode-limit"), isLimit);
+        setPressed($("mode-duo"), isDuo);
+        $("play-options").hidden = isLimit || isDuo;
+        $("limit-note").hidden = !isLimit;
+        $("duo-note").hidden = !isDuo;
+        if (isLimit || isDuo) {
+          difficulty = "hard";
+        } else {
+          difficulty = playDifficulty;
+          setPressed($("diff-easy"), difficulty === "easy");
+          setPressed($("diff-medium"), difficulty === "medium");
+          setPressed($("diff-hard"), difficulty === "hard");
+        }
+        if (isDuo) {
+          refreshDuoSummary();
+        } else {
+          $("btn-start").disabled = false;
+          $("btn-start").textContent = isLimit ? "PLAY HARD — EARN YOUR SCROLL" : "START — JUST PLAY";
+        }
+      }
+      $("mode-play").addEventListener("click", function () { setMode("play"); });
+      $("mode-limit").addEventListener("click", function () { setMode("limit"); });
+      $("mode-duo").addEventListener("click", function () { setMode("duo"); });
+      /* DUO setup wiring */
+      function refreshDuoSummary(){
+        duoPartner = ($("duo-partner").value || "Best friend").trim() || "Best friend";
+        var timerPart = duoTimerMins ? "<b>" + duoTimerMins + " min</b> off social" : "<b>Timer: not chosen yet</b>";
+        var stakePart = duoStake ? "Price: <b>" + duoStake + "</b> — paid by the other person if either of you hits Ignore." : "<b>Price: not chosen yet</b>";
+        $("duo-summary").innerHTML = "You + <b>" + duoPartner.replace(/</g,"&lt;") + "</b> · " + timerPart + " · " + stakePart + (duoTimerMins && duoStake ? "" : " Tap your choices together — that tap is your agreement.");
+        var btn = $("btn-start");
+        if (mode === "duo") {
+          var ready = !!duoTimerMins && !!duoStake;
+          btn.disabled = !ready;
+          btn.textContent = ready ? "START DUO — PLAY TOGETHER" : "CHOOSE TIMER + PRICE TO START";
+        } else {
+          btn.disabled = false;
+        }
+      }
+      $("duo-partner").addEventListener("input", refreshDuoSummary);
+      $("duo-timers").addEventListener("click", function(e){
+        var b = e.target.closest("[data-mins]"); if(!b) return;
+        duoTimerMins = parseInt(b.getAttribute("data-mins"),10);
+        var all = $("duo-timers").querySelectorAll("[data-mins]");
+        for(var i=0;i<all.length;i++) setPressed(all[i], all[i]===b);
+        refreshDuoSummary();
+      });
+      $("duo-stakes").addEventListener("click", function(e){
+        var b = e.target.closest("[data-stake]"); if(!b) return;
+        duoStake = b.getAttribute("data-stake");
+        var all = $("duo-stakes").querySelectorAll("[data-stake]");
+        for(var i=0;i<all.length;i++) setPressed(all[i], all[i]===b);
+        refreshDuoSummary();
+      });
+      refreshDuoSummary();
+      function startDuoTimer(){
+        refreshDuoSummary();
+        if (!duoTimerMins || !duoStake) { show("setup"); return; }
+        duoTotalSeconds = duoTimerMins * 60;
+        duoSecondsLeft = duoTotalSeconds;
+        $("duo-partner-name2").textContent = duoPartner;
+        $("duo-stake-box").innerHTML = "Price if someone hits Ignore: <b>" + duoStake + "</b> — paid by the <b>other</b> person.";
+        $("duo-you-status").textContent = "● Off social — holding";
+        $("duo-partner-status").textContent = "● Off social — holding";
+        $("duo-outcome").hidden = true;
+        $("duo-live-actions").hidden = false;
+        show("duo");
+        renderDuoTimer();
+        if (duoInterval) clearInterval(duoInterval);
+        duoInterval = setInterval(function(){
+          duoSecondsLeft--;
+          if (duoSecondsLeft <= 0) { duoSecondsLeft = 0; renderDuoTimer(); finishDuoTimer(); return; }
+          renderDuoTimer();
+        }, 1000);
+      }
+      function renderDuoTimer(){
+        $("duo-countdown").textContent = formatCountdown(duoSecondsLeft);
+        $("duo-progress").style.width = (duoTotalSeconds ? (duoSecondsLeft/duoTotalSeconds*100) : 0) + "%";
+      }
+      function endDuoTimer(title, text){
+        if (duoInterval) { clearInterval(duoInterval); duoInterval = null; }
+        $("duo-live-actions").hidden = true;
+        $("duo-outcome-title").textContent = title;
+        $("duo-outcome-text").innerHTML = text;
+        $("duo-outcome").hidden = false;
+      }
+      function finishDuoTimer(){
+        $("duo-you-status").textContent = "✓ Made it to zero";
+        $("duo-partner-status").textContent = "✓ Made it to zero";
+        endDuoTimer("You both made it! 🎉", "Timer finished — <b>nobody hit Ignore</b>. You both win. No one pays <b>" + duoStake + "</b>. Streak + bragging rights for both of you.");
+      }
+      $("btn-duo-my-ignore").addEventListener("click", function(){
+        $("duo-you-status").textContent = "✕ You hit Ignore";
+        endDuoTimer("You hit Ignore — " + duoPartner + " pays", "That's the DUO rule you both chose: <b>you</b> hit Ignore, so <b>" + duoPartner.replace(/</g,"&lt;") + "</b> pays the price: <b>" + duoStake + "</b>. You got the scroll — they pay for it. Protect each other next time.");
+      });
+      $("btn-duo-partner-ignore").addEventListener("click", function(){
+        $("duo-partner-status").textContent = "✕ Hit Ignore";
+        endDuoTimer(duoPartner + " hit Ignore — you pay", "That's the DUO rule you both chose: <b>" + duoPartner.replace(/</g,"&lt;") + "</b> hit Ignore, so <b>you</b> pay the price: <b>" + duoStake + "</b>. Their scroll, your price — that's what makes you both hold.");
+      });
+      $("btn-duo-skip").addEventListener("click", function(){ duoSecondsLeft = 0; renderDuoTimer(); finishDuoTimer(); });
+      $("btn-duo-again").addEventListener("click", function(){ startRun(); });
+      $("btn-duo-setup").addEventListener("click", function(){ show("setup"); });
+      $("diff-easy").addEventListener("click", function () { setDifficulty("easy"); });
+      $("diff-medium").addEventListener("click", function () { setDifficulty("medium"); });
+      $("diff-hard").addEventListener("click", function () { setDifficulty("hard"); });
+      $("call-out").addEventListener("click", function () {
+        call = "out"; setPressed($("call-out"), true); setPressed($("call-in"), false);
+      });
+      $("call-in").addEventListener("click", function () {
+        call = "in"; setPressed($("call-in"), true); setPressed($("call-out"), false);
+      });
+      function refreshLevel() {
+        $("level-name").textContent = "Level " + level;
+        $("level-sub").textContent = LEVEL_RINGS[level - 1] + " rings";
+        $("level-down").disabled = level <= 1;
+        $("level-up").disabled = level >= unlockedLevel;
+        $("setup-streak").textContent = streak > 0 ? "Call streak: " + streak : "";
+      }
+      $("level-down").addEventListener("click", function () { if (level > 1) { level--; refreshLevel(); } });
+      $("level-up").addEventListener("click", function () { if (level < unlockedLevel) { level++; refreshLevel(); } });
+      refreshLevel();
+
+      /* ================= Audio (WebAudio, starts on Start tap) ================= */
+      var AC = null, master = null;
+      function ensureAudio() {
+        if (!AC) {
+          var Ctor = window.AudioContext || window.webkitAudioContext;
+          if (!Ctor) return;
+          AC = new Ctor();
+          master = AC.createGain();
+          master.gain.value = 0.5;
+          master.connect(AC.destination);
+        }
+        if (AC.state === "suspended") AC.resume();
+      }
+      function midiFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+      function playTone(midi, vol, dur) {
+        if (!AC) return;
+        var t = AC.currentTime;
+        var f = midiFreq(midi);
+        var filter = AC.createBiquadFilter();
+        filter.type = "lowpass"; filter.frequency.value = 2100; filter.Q.value = 0.4;
+        var g = AC.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        filter.connect(g); g.connect(master);
+        // Piano-ish: fundamental + soft octave + a touch of triangle body.
+        var parts = [[f, "sine", 1], [f * 2, "sine", 0.32], [f, "triangle", 0.18]];
+        for (var i = 0; i < parts.length; i++) {
+          var o = AC.createOscillator();
+          o.type = parts[i][1]; o.frequency.value = parts[i][0];
+          var og = AC.createGain(); og.gain.value = parts[i][2];
+          o.connect(og); og.connect(filter);
+          o.start(t); o.stop(t + dur + 0.05);
+        }
+      }
+      function playShatter() {
+        if (!AC) return;
+        var t = AC.currentTime;
+        var len = Math.floor(AC.sampleRate * 0.22);
+        var buf = AC.createBuffer(1, len, AC.sampleRate);
+        var data = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        var src = AC.createBufferSource(); src.buffer = buf;
+        var bp = AC.createBiquadFilter();
+        bp.type = "bandpass"; bp.Q.value = 0.8;
+        bp.frequency.setValueAtTime(2600, t);
+        bp.frequency.exponentialRampToValueAtTime(500, t + 0.22);
+        var g = AC.createGain(); g.gain.value = 0.35;
+        src.connect(bp); bp.connect(g); g.connect(master);
+        src.start(t);
+      }
+
+      /* ================= Game state ================= */
+      var G = null;      // active run
+      var rafId = null;
+      var lastTs = 0;
+
+      function sizeCanvas() {
+        var wrap = canvas.parentElement;
+        var availW = Math.min(wrap.clientWidth || 340, 520);
+        var availH = Math.max(260, window.innerHeight - 250);
+        var size = Math.max(240, Math.min(availW, availH, 520));
+        var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        canvas.style.width = size + "px";
+        canvas.style.height = size + "px";
+        canvas.width = Math.round(size * dpr);
+        canvas.height = Math.round(size * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return size;
+      }
+
+      // Re-fit the field if the device rotates or the window changes size
+      // mid-run, scaling the live state so the run continues undisturbed.
+      var resizeTimer = null;
+      window.addEventListener("resize", function () {
+        if (!G || scrRun.hidden) return;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(rescaleRun, 120);
+      });
+      function rescaleRun() {
+        if (!G) return;
+        var old = G.size, oldC = old / 2;
+        var size = sizeCanvas();
+        if (!size || Math.abs(size - old) < 2) return;
+        var f = size / old;
+        G.size = size; G.cx = size / 2; G.cy = size / 2;
+        G.gravity *= f; G.minSpeed *= f; G.maxSpeed *= f;
+        var i, b;
+        for (i = 0; i < G.rings.length; i++) G.rings[i].r *= f;
+        for (i = 0; i < G.balls.length; i++) {
+          b = G.balls[i];
+          b.x = G.cx + (b.x - oldC) * f;
+          b.y = G.cy + (b.y - oldC) * f;
+          b.vx *= f; b.vy *= f;
+          b.r = Math.max(7, size * 0.02);
+        }
+        for (i = 0; i < G.particles.length; i++) {
+          var p = G.particles[i];
+          p.x = G.cx + (p.x - oldC) * f;
+          p.y = G.cy + (p.y - oldC) * f;
+        }
+      }
+
+      function makeBall(x, y, vx, vy, ringIdx) {
+        return {
+          x: x, y: y, vx: vx, vy: vy,
+          r: Math.max(7, G.size * 0.02),
+          ringIdx: ringIdx, splitCd: 0
+        };
+      }
+
+      function startRun() {
+        if (mode === "duo" && (!duoTimerMins || !duoStake)) { refreshDuoSummary(); show("setup"); return; }
+        ensureAudio();
+        if (mode === "limit" || mode === "duo") difficulty = "hard";
+        if (mode === "duo") { refreshDuoSummary(); $("duo-run-bar").hidden = false; $("duo-run-partner").textContent = duoPartner; $("duo-run-detail").textContent = duoTimerMins + " min · " + duoStake + " · Partner playing live"; } else { $("duo-run-bar").hidden = true; }
+        var cfg = DIFFS[difficulty];
+        show("run"); // show first: sizeCanvas must measure the real layout, not a hidden section
+        var size = sizeCanvas();
+        var cx = size / 2, cy = size / 2;
+        var rOut = size / 2 - 16;
+        var n = LEVEL_RINGS[level - 1];
+        var rings = [];
+        for (var i = 0; i < n; i++) {
+          var frac = n === 1 ? 1 : i / (n - 1);
+          rings.push({
+            r: rOut * (0.36 + 0.64 * frac),
+            gapAngle: Math.random() * Math.PI * 2,
+            dir: i % 2 === 0 ? 1 : -1,
+            speedF: 1.3 - 0.13 * i,
+            color: RING_COLORS[i % RING_COLORS.length],
+            alive: true,
+            armedUntil: 0 // game-time (s) until which a tap has this gap armed
+          });
+        }
+        G = {
+          cfg: cfg, size: size, cx: cx, cy: cy,
+          rings: rings, ringsTotal: n, ringsLeft: n,
+          balls: [], ballsOut: 0, totalBalls: 1,
+          notes: 0, score: 0, mult: 1,
+          callResolved: false, callCorrect: null,
+          particles: [], ripples: [],
+          time: 0,
+          ending: null, // "escaped" | "trapped"
+          endTimer: null,
+          gravity: size * 1.7,
+          minSpeed: size * 0.52, maxSpeed: size * 2.3
+        };
+        var ang = Math.random() * Math.PI * 2;
+        var speed0 = size * 0.8;
+        G.balls.push(makeBall(cx, cy, Math.cos(ang) * speed0, Math.sin(ang) * speed0, 0));
+        $("song-name").textContent = cfg.label;
+        $("run-status").textContent = "";
+        $("tap-hint").classList.toggle("gone", hasEscaped);
+        $("btn-quit").hidden = true;
+        $("quit-timer").hidden = false;
+        $("quit-countdown").textContent = "2:00";
+        updateHUD();
+        if (rafId) cancelAnimationFrame(rafId);
+        lastTs = 0;
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function angleDiff(a, b) {
+        var d = a - b;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        return d;
+      }
+
+      function gapHalfRad() { return (G.cfg.gapDeg * Math.PI / 180) / 2; }
+
+      // Is this ball at its ring's gap right now — close to the boundary and
+      // within the gap's arc? Both margins scale with the ring's radius (the
+      // angular margin is ~22px measured along the arc), so the small inner
+      // rings get a proportionally generous window instead of the hardest one.
+      function ballInWindow(ball, ring) {
+        var dx = ball.x - G.cx, dy = ball.y - G.cy;
+        var dist = Math.hypot(dx, dy);
+        var band = Math.max(30, ring.r * 0.30);
+        if (dist < ring.r - band) return false;
+        var theta = Math.atan2(dy, dx);
+        return Math.abs(angleDiff(theta, ring.gapAngle)) <= gapHalfRad() + 22 / ring.r;
+      }
+
+      function updateHUD() {
+        if (!G) return;
+        var cfg = G.cfg;
+        var fill, label;
+        if (difficulty === "easy") {
+          var inPass = G.notes % cfg.passLen;
+          var shown = inPass, passNum = Math.floor(G.notes / cfg.passLen) + 1;
+          if (G.notes > 0 && inPass === 0) { shown = cfg.passLen; passNum = G.notes / cfg.passLen; }
+          fill = shown / cfg.passLen * 100;
+          label = "Note " + shown + " of " + cfg.passLen + " · Pass " + passNum;
+        } else {
+          fill = Math.min(100, G.notes / cfg.totalNotes * 100);
+          label = "Note " + Math.min(G.notes, cfg.totalNotes) + " of " + cfg.totalNotes;
+        }
+        $("progress-fill").style.width = fill + "%";
+        $("note-count").textContent = label;
+        $("hud-score").textContent = G.score;
+        $("hud-mult").textContent = "×" + G.mult;
+        $("hud-rings").textContent = G.ringsLeft;
+        $("hud-balls").textContent = G.balls.length;
+      }
+
+      function formatCountdown(sec) {
+        sec = Math.max(0, Math.ceil(sec));
+        var m = Math.floor(sec / 60);
+        var s = sec % 60;
+        return m + ":" + (s < 10 ? "0" : "") + s;
+      }
+
+      function updateQuitUI() {
+        if (!G || G.ending) return;
+        if (G.time >= QUIT_AFTER) {
+          if ($("btn-quit").hidden) {
+            $("btn-quit").hidden = false;
+            $("quit-timer").hidden = true;
+            $("run-status").textContent = "2 minutes — tap ✕ anytime to exit. You played first.";
+          }
+        } else {
+          $("quit-countdown").textContent = formatCountdown(QUIT_AFTER - G.time);
+        }
+      }
+
+      function quitRun() {
+        if (!G || G.ending) return;
+        if (G.time < QUIT_AFTER) return;
+        G.ending = "quit";
+        if (!G.callResolved) {
+          G.callResolved = true;
+          G.callCorrect = call === "in";
+          if (G.callCorrect) G.score += 250;
+        }
+        if (G.endTimer) { clearTimeout(G.endTimer); G.endTimer = null; }
+        showResult();
+      }
+
+      /* ================= Run events ================= */
+      // Every wall bounce plays the next note. sectorHit (Hard only) means the
+      // ball hit the wall inside the gap's sector — a miss, so the ball splits.
+      function onBounce(ball, sectorHit) {
+        var cfg = G.cfg;
+        var note = cfg.melody[G.notes % cfg.melody.length];
+        playTone(note, 0.5, 0.75);
+        G.notes++;
+        if (difficulty === "easy" && !G.callResolved && G.notes % cfg.passLen === 0) {
+          // First full pass completed with the ball still inside.
+          G.callResolved = true;
+          G.callCorrect = call === "in";
+          if (G.callCorrect) G.score += 250;
+          $("run-status").textContent = G.callCorrect
+            ? "Your call was right — still in at the end of pass one. +250"
+            : "Your call missed — the ball was still in at the end of pass one.";
+        }
+        if (cfg.clock && G.notes >= cfg.totalNotes && !G.ending) {
+          endRun("trapped");
+          updateHUD();
+          return;
+        }
+        if (cfg.multiply && sectorHit && ball && !G.ending) splitBall(ball);
+        updateHUD();
+      }
+
+      // Hard mode: a ball that hits the wall in the gap's sector splits in two.
+      function splitBall(ball) {
+        if (G.balls.length >= MAX_BALLS || ball.splitCd > 0) return;
+        var sp = Math.hypot(ball.vx, ball.vy) || G.minSpeed;
+        var base = Math.atan2(ball.vy, ball.vx);
+        function setVel(b, a) {
+          b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp;
+        }
+        var nb = makeBall(ball.x, ball.y, 0, 0, ball.ringIdx);
+        setVel(nb, base + 0.55);
+        setVel(ball, base - 0.2);
+        nb.splitCd = 0.35;
+        ball.splitCd = 0.35;
+        G.balls.push(nb);
+        G.totalBalls++;
+        $("run-status").textContent = "Missed the gap — the ball split! " + G.balls.length + " in.";
+      }
+
+      function burst(x, y, color, count, spread) {
+        for (var i = 0; i < count; i++) {
+          var a = Math.random() * Math.PI * 2;
+          var pv = 30 + Math.random() * (spread || 120);
+          G.particles.push({
+            x: x, y: y,
+            vx: Math.cos(a) * pv, vy: Math.sin(a) * pv,
+            life: 1, decay: 1.1 + Math.random() * 0.9,
+            color: color, size: 2 + Math.random() * 3
+          });
+        }
+      }
+
+      function shatterRing(ring, boostBall) {
+        ring.alive = false;
+        G.score += 100 * G.mult;
+        G.mult *= 2;
+        G.ringsLeft--;
+        playShatter();
+        if (boostBall) {
+          var sp = Math.hypot(boostBall.vx, boostBall.vy) || 1;
+          var boosted = Math.min(sp * 1.3, G.maxSpeed);
+          boostBall.vx = boostBall.vx / sp * boosted;
+          boostBall.vy = boostBall.vy / sp * boosted;
+        }
+        // Particle burst around the whole ring circumference.
+        for (var i = 0; i < 34; i++) {
+          var a = (i / 34) * Math.PI * 2 + Math.random() * 0.15;
+          var px = G.cx + Math.cos(a) * ring.r, py = G.cy + Math.sin(a) * ring.r;
+          var pv = 40 + Math.random() * 130;
+          G.particles.push({
+            x: px, y: py,
+            vx: Math.cos(a) * pv, vy: Math.sin(a) * pv,
+            life: 1, decay: 1.1 + Math.random() * 0.9,
+            color: ring.color, size: 2 + Math.random() * 3
+          });
+        }
+      }
+
+      // A ring shatters once every ball has escaped past it — no ball is at
+      // its depth or deeper inside. Checked after every escape, in order.
+      function shatterSweep(boostBall) {
+        for (var j = 0; j < G.rings.length; j++) {
+          var ring = G.rings[j];
+          if (!ring.alive) continue;
+          var anyIn = false;
+          for (var i = 0; i < G.balls.length; i++) {
+            if (G.balls[i].ringIdx <= j) { anyIn = true; break; }
+          }
+          if (!anyIn) shatterRing(ring, boostBall);
+        }
+      }
+
+      // The latch: while a ring's gap is armed (a tap landed on it within the
+      // last 0.75s of game time), the next ball of that ring to reach the gap
+      // escapes. Checked every physics substep, so the escape fires on the
+      // ball's arrival — not on the tap having to coincide with it.
+      function tryArmedEscapes() {
+        if (!G || G.ending) return;
+        for (var i = 0; i < G.rings.length; i++) {
+          var ring = G.rings[i];
+          if (!ring.alive || ring.armedUntil <= G.time) continue;
+          var best = null, bestDist = -1;
+          for (var b = 0; b < G.balls.length; b++) {
+            var ball = G.balls[b];
+            if (ball.ringIdx !== i) continue;
+            if (!ballInWindow(ball, ring)) continue;
+            var bd = Math.hypot(ball.x - G.cx, ball.y - G.cy);
+            if (bd > bestDist) { bestDist = bd; best = ball; }
+          }
+          if (best) {
+            ring.armedUntil = 0;
+            escapeBall(best, i);
+            return; // state changed — re-scan on the next call
+          }
+        }
+      }
+
+      // The escape: a ball at ring j's gap leaves through it — to the next
+      // ring out, or fully out if j is the outermost ring.
+      function escapeBall(ball, j) {
+        var ring = G.rings[j];
+        var isOuter = j === G.rings.length - 1;
+        var stillIn = null;
+        if (isOuter) {
+          var idx = G.balls.indexOf(ball);
+          if (idx >= 0) G.balls.splice(idx, 1);
+          G.ballsOut++;
+          burst(G.cx + Math.cos(ring.gapAngle) * ring.r,
+                G.cy + Math.sin(ring.gapAngle) * ring.r,
+                "#f5c451", 16, 150);
+          playTone(88, 0.3, 0.45);
+        } else {
+          var dx = ball.x - G.cx, dy = ball.y - G.cy;
+          var dist = Math.hypot(dx, dy) || 0.0001;
+          var nx = dx / dist, ny = dy / dist;
+          ball.ringIdx = j + 1;
+          ball.x = G.cx + nx * (ring.r + ball.r + 3);
+          ball.y = G.cy + ny * (ring.r + ball.r + 3);
+          // Make sure it is genuinely heading out, not drifting back in.
+          var vRad = ball.vx * nx + ball.vy * ny;
+          var want = G.size * 0.55;
+          if (vRad < want) { ball.vx += nx * (want - vRad); ball.vy += ny * (want - vRad); }
+          var sp = Math.hypot(ball.vx, ball.vy);
+          if (sp > G.maxSpeed) { ball.vx *= G.maxSpeed / sp; ball.vy *= G.maxSpeed / sp; }
+          stillIn = ball;
+        }
+        if (!hasEscaped) {
+          hasEscaped = true;
+          $("tap-hint").classList.add("gone");
+        }
+        shatterSweep(stillIn);
+        if (G.balls.length === 0 && !G.ending) endRun("escaped");
+        updateHUD();
+      }
+
+      function endRun(kind) {
+        G.ending = kind;
+        if (kind === "escaped") {
+          if (!G.callResolved) {
+            G.callResolved = true;
+            G.callCorrect = call === "out";
+            if (G.callCorrect) G.score += 250;
+          }
+          playTone(76, 0.4, 0.5); playTone(79, 0.35, 0.6);
+          $("run-status").textContent = "Escaped!";
+        } else {
+          if (!G.callResolved) {
+            G.callResolved = true;
+            G.callCorrect = call === "in";
+            if (G.callCorrect) G.score += 250;
+          }
+          playTone(47, 0.45, 1.1); playTone(43, 0.4, 1.4);
+          $("run-status").textContent = "The music ended.";
+        }
+        updateHUD();
+        G.endTimer = setTimeout(showResult, kind === "escaped" ? 1000 : 1100);
+      }
+
+      function showResult() {
+        if (rafId) cancelAnimationFrame(rafId); rafId = null;
+        var escaped = G.ending === "escaped";
+        var quit = G.ending === "quit";
+        if (mode === "duo" && (escaped || quit)) {
+          // DUO: beating (or 2-min exiting) the game starts the together timer.
+          if (G.callCorrect) streak++; else streak = 0;
+          G = null;
+          startDuoTimer();
+          return;
+        }
+        if (G.callCorrect) streak++; else streak = 0;
+        if (escaped && level < LEVEL_RINGS.length) {
+          unlockedLevel = Math.max(unlockedLevel, level + 1);
+        }
+        var limitTrapped = !escaped && !quit && (mode === "limit" || mode === "duo");
+        $("result-word").textContent = escaped ? "ESCAPED!" : quit ? "YOU'RE THROUGH" : "THE MUSIC ENDED";
+        $("result-sub").textContent = escaped
+          ? "Out in " + G.notes + (G.notes === 1 ? " note." : " notes.")
+          : quit
+            ? "2 minutes in — you played first, that's what counts. " + G.notes + (G.notes === 1 ? " note" : " notes") + " played."
+            : limitTrapped
+              ? "You lost this run — still inside: " + G.balls.length + (G.balls.length === 1 ? " ball." : " balls.")
+              : (difficulty === "hard" && G.balls.length > 0
+                ? "Still inside: " + G.balls.length + (G.balls.length === 1 ? " ball." : " balls.")
+                : "Still trapped inside the rings.");
+        $("res-notes").textContent = G.notes;
+        $("res-rings").textContent = (G.ringsTotal - G.ringsLeft) + " of " + G.ringsTotal;
+        $("res-balls-row").hidden = difficulty !== "hard";
+        $("res-balls").textContent = G.ballsOut + " of " + G.totalBalls;
+        $("res-score").textContent = G.score;
+        var gateLine = $("gate-line");
+        if (escaped) {
+          gateLine.textContent = mode === "limit"
+            ? "You earned it — scroll away, no guilt."
+            : "Played first. Brain on. No guilt.";
+          gateLine.hidden = false;
+        } else if (quit) {
+          gateLine.textContent = mode === "limit"
+            ? "You played the full 2 minutes — you're through. Scroll away, no guilt."
+            : "You played first. Brain on. No guilt — come back anytime.";
+          gateLine.hidden = false;
+        } else if (limitTrapped) {
+          gateLine.textContent = mode === "duo"
+            ? "DUO: the music ended before you both got out, so the together timer didn't start. Play again together — no price is paid for losing the game, only for hitting Ignore during the timer."
+            : "You lost the win — not access. You played the whole song, brain on. Play again to earn it, or scroll anyway, no guilt.";
+          gateLine.hidden = false;
+        } else {
+          gateLine.hidden = true;
+        }
+        var verdict = $("call-verdict");
+        verdict.textContent = G.callCorrect
+          ? "You called it " + (call === "out" ? "“out”" : "“still in”") + " — right call! +250"
+          : "You called it " + (call === "out" ? "“out”" : "“still in”") + " — wrong call this time.";
+        verdict.className = "call-verdict " + (G.callCorrect ? "right" : "wrong");
+        $("result-streak").textContent = streak > 0 ? "Call streak: " + streak : "Streak reset — call the next one.";
+        $("btn-next").hidden = !(escaped && level < LEVEL_RINGS.length);
+        $("btn-scroll").hidden = !limitTrapped || mode === "duo";
+        $("btn-again").textContent = mode === "duo" ? "PLAY DUO AGAIN" : "PLAY AGAIN";
+        show("result");
+        G = null;
+      }
+
+      /* ================= Physics + render loop ================= */
+      function stepBall(ball, dt) {
+        if (ball.splitCd > 0) ball.splitCd -= dt;
+        ball.vy += G.gravity * dt;
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+        var ring = G.rings[ball.ringIdx];
+        if (!ring || !ring.alive) return;
+        var dx = ball.x - G.cx, dy = ball.y - G.cy;
+        var dist = Math.hypot(dx, dy) || 0.0001;
+        var nx = dx / dist, ny = dy / dist;
+        if (dist + ball.r >= ring.r) {
+          // Hit the current ring's wall. (The gap is not a hole on its own —
+          // only a tap on the gap lets a ball out.)
+          var theta = Math.atan2(dy, dx);
+          var sectorHit = Math.abs(angleDiff(theta, ring.gapAngle)) <= MISS_SECTOR;
+          var dot = ball.vx * nx + ball.vy * ny;
+          if (dot > 0) {
+            ball.vx -= 2 * dot * nx;
+            ball.vy -= 2 * dot * ny;
+            // Tiny jitter so orbits never settle into a perfect loop.
+            var j = (Math.random() - 0.5) * 0.03;
+            var cj = Math.cos(j), sj = Math.sin(j);
+            var nvx = ball.vx * cj - ball.vy * sj, nvy = ball.vx * sj + ball.vy * cj;
+            ball.vx = nvx; ball.vy = nvy;
+            onBounce(ball, sectorHit);
+          }
+          var target = ring.r - ball.r;
+          ball.x = G.cx + nx * target;
+          ball.y = G.cy + ny * target;
+        } else if (ball.ringIdx > 0) {
+          // Inner wall: the next ring in, if it is still standing.
+          var inner = G.rings[ball.ringIdx - 1];
+          if (inner && inner.alive && dist - ball.r <= inner.r) {
+            var dot2 = ball.vx * nx + ball.vy * ny;
+            if (dot2 < 0) {
+              ball.vx -= 2 * dot2 * nx;
+              ball.vy -= 2 * dot2 * ny;
+              onBounce(ball, false);
+            }
+            var target2 = inner.r + ball.r;
+            ball.x = G.cx + nx * target2;
+            ball.y = G.cy + ny * target2;
+          }
+        }
+        // Keep the ball lively but bounded.
+        var sp = Math.hypot(ball.vx, ball.vy);
+        if (sp > 0 && sp < G.minSpeed) { ball.vx *= G.minSpeed / sp; ball.vy *= G.minSpeed / sp; }
+        if (sp > G.maxSpeed) { ball.vx *= G.maxSpeed / sp; ball.vy *= G.maxSpeed / sp; }
+      }
+
+      function stepPhysics(dt) {
+        G.time += dt;
+        var accelF = 1;
+        if (difficulty === "hard") accelF = 1 + G.cfg.accel * Math.min(1, G.notes / G.cfg.totalNotes);
+        for (var i = 0; i < G.rings.length; i++) {
+          var r = G.rings[i];
+          if (r.alive) r.gapAngle += r.dir * G.cfg.rotBase * r.speedF * accelF * dt;
+        }
+        if (G.ending === "trapped") return; // balls freeze as the music dies
+        for (var b = 0; b < G.balls.length; b++) stepBall(G.balls[b], dt);
+        if (!G.ending) tryArmedEscapes();
+      }
+
+      function draw() {
+        var size = G.size;
+        ctx.clearRect(0, 0, size, size);
+        // Faint play-field disc.
+        ctx.beginPath();
+        ctx.arc(G.cx, G.cy, size / 2 - 8, 0, Math.PI * 2);
+        ctx.fillStyle = "#0d173c";
+        ctx.fill();
+        // Rings (arc with one gap).
+        var gapHalf = gapHalfRad();
+        for (var i = 0; i < G.rings.length; i++) {
+          var r = G.rings[i];
+          if (!r.alive) continue;
+          ctx.beginPath();
+          ctx.arc(G.cx, G.cy, r.r, r.gapAngle + gapHalf, r.gapAngle - gapHalf + Math.PI * 2);
+          ctx.strokeStyle = r.color;
+          ctx.lineWidth = 5;
+          ctx.lineCap = "round";
+          ctx.stroke();
+          var armed = r.armedUntil > G.time;
+          if (armed) {
+            // Armed gap: the gap arc itself glows gold until the latch lapses
+            // or a ball escapes through it — the player sees the tap counted.
+            ctx.beginPath();
+            ctx.arc(G.cx, G.cy, r.r, r.gapAngle - gapHalf, r.gapAngle + gapHalf);
+            ctx.strokeStyle = "#f5c451";
+            ctx.lineWidth = 6;
+            ctx.stroke();
+          }
+          // Gap caps: gold and larger while the gap is armed, flaring gold
+          // while a ball inside is at the gap.
+          var hot = false;
+          for (var b = 0; b < G.balls.length; b++) {
+            if (G.balls[b].ringIdx === i && ballInWindow(G.balls[b], r)) { hot = true; break; }
+          }
+          var ends = [r.gapAngle + gapHalf, r.gapAngle - gapHalf];
+          for (var e = 0; e < 2; e++) {
+            ctx.beginPath();
+            ctx.arc(G.cx + Math.cos(ends[e]) * r.r, G.cy + Math.sin(ends[e]) * r.r, armed ? 6 : hot ? 5 : 3.4, 0, Math.PI * 2);
+            ctx.fillStyle = armed || hot ? "#f5c451" : "#ffffff";
+            ctx.fill();
+          }
+        }
+        // Particles.
+        for (var p = G.particles.length - 1; p >= 0; p--) {
+          var pt = G.particles[p];
+          ctx.globalAlpha = Math.max(0, pt.life);
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fillStyle = pt.color;
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        // Tap ripples.
+        for (var q = 0; q < G.ripples.length; q++) {
+          var rp = G.ripples[q];
+          ctx.globalAlpha = Math.max(0, rp.life) * 0.7;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, (1 - rp.life) * 26 + 4, 0, Math.PI * 2);
+          ctx.strokeStyle = "#f5c451";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        // Balls.
+        for (var k = 0; k < G.balls.length; k++) {
+          var b2 = G.balls[k];
+          ctx.beginPath();
+          ctx.arc(b2.x, b2.y, b2.r, 0, Math.PI * 2);
+          ctx.fillStyle = G.ending === "trapped" ? "#8d8570" : "#f5c451";
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(b2.x - b2.r * 0.3, b2.y - b2.r * 0.3, b2.r * 0.38, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255,255,255,0.55)";
+          ctx.fill();
+        }
+      }
+
+      function loop(ts) {
+        if (!G) return;
+        rafId = requestAnimationFrame(loop);
+        if (!lastTs) lastTs = ts;
+        var dt = Math.min(0.033, (ts - lastTs) / 1000);
+        lastTs = ts;
+        if (dt > 0) {
+          var sub = 4, sdt = dt / sub;
+          for (var i = 0; i < sub; i++) stepPhysics(sdt);
+          updateQuitUI();
+          // Particles + ripples.
+          for (var p = G.particles.length - 1; p >= 0; p--) {
+            var pt = G.particles[p];
+            pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+            pt.vy += G.gravity * 0.25 * dt;
+            pt.life -= pt.decay * dt;
+            if (pt.life <= 0) G.particles.splice(p, 1);
+          }
+          for (var q = G.ripples.length - 1; q >= 0; q--) {
+            G.ripples[q].life -= dt * 2.2;
+            if (G.ripples[q].life <= 0) G.ripples.splice(q, 1);
+          }
+        }
+        draw();
+      }
+
+      /* ================= Escape (tap on a gap) ================= */
+      // The only move: tap ON a gap to ARM it for 0.75s. The next ball inside
+      // that ring to reach the gap while it is armed escapes through it (see
+      // tryArmedEscapes). Taps anywhere else do nothing.
+      // The hit test is polar and scales with the ring: the tap must land on
+      // the ring's band (radial tolerance grows with radius) and within the
+      // gap's arc plus ~26px of arc margin. The old test — a fixed 48px
+      // circle around the gap's midpoint point — was smaller than the outer
+      // rings' gap arc, so taps on most of an outer gap silently missed.
+      canvas.addEventListener("pointerdown", function (ev) {
+        if (!G || G.ending) return;
+        var rect = canvas.getBoundingClientRect();
+        var tx = ev.clientX - rect.left, ty = ev.clientY - rect.top;
+        var dxT = tx - G.cx, dyT = ty - G.cy;
+        var tapDist = Math.hypot(dxT, dyT);
+        var tapTheta = Math.atan2(dyT, dxT);
+        var gapHalf = gapHalfRad();
+        var hitRing = -1, hitScore = Infinity;
+        for (var i = 0; i < G.rings.length; i++) {
+          var r = G.rings[i];
+          if (!r.alive) continue;
+          var radialOff = Math.abs(tapDist - r.r);
+          if (radialOff > Math.max(30, r.r * 0.24)) continue;
+          var angOff = Math.abs(angleDiff(tapTheta, r.gapAngle));
+          if (angOff > gapHalf + 26 / r.r) continue;
+          var score = radialOff + angOff * r.r; // approx. px from the gap arc
+          if (score < hitScore) { hitScore = score; hitRing = i; }
+        }
+        if (hitRing < 0) return; // tapped somewhere else — not a move
+        var ring = G.rings[hitRing];
+        ring.armedUntil = G.time + 0.75;
+        G.ripples.push({
+          x: G.cx + Math.cos(ring.gapAngle) * ring.r,
+          y: G.cy + Math.sin(ring.gapAngle) * ring.r,
+          life: 1
+        });
+        tryArmedEscapes(); // a ball already at the gap escapes immediately
+      });
+
+      /* ================= Buttons ================= */
+      $("btn-quit").addEventListener("click", quitRun);
+      $("btn-start").addEventListener("click", startRun);
+      $("btn-again").addEventListener("click", startRun);
+      $("btn-scroll").addEventListener("click", function () {
+        // Scroll Anyway: the run stays lost (no win, streak already reset
+        // in showResult) — but access was never the prize. Show the
+        // through state in place, same as the 2-minute ✕.
+        $("result-word").textContent = "YOU'RE THROUGH";
+        $("result-sub").textContent = "You played the whole song — that pause counts. Scroll away, no guilt.";
+        var gateLine = $("gate-line");
+        gateLine.textContent = "Played first. Brain on. No guilt.";
+        gateLine.hidden = false;
+        $("btn-scroll").hidden = true;
+        $("btn-next").hidden = true;
+      });
+      $("btn-next").addEventListener("click", function () {
+        if (level < LEVEL_RINGS.length) level++;
+        refreshLevel();
+        startRun();
+      });
+      $("btn-setup").addEventListener("click", function () {
+        refreshLevel();
+        show("setup");
+      });
+    </script>
+    <script>
+      "use strict";
+      /* Pilot add-on: counts gate opens and what the tester did next. Stays on this phone. */
+      // shortcut: localStorage + manual copy/paste; add a server only if the pilot outgrows ~20 testers.
+      var PILOT_KEY = "ringPilotV1";
+      var PILOT_APPS = { tiktok: "TikTok", instagram: "Instagram" };
+      var pilotParam = new URLSearchParams(location.search).get("app");
+      var pilotApp = Object.prototype.hasOwnProperty.call(PILOT_APPS, pilotParam) ? pilotParam : null;
+      var pilotVisit = null;
+
+      function pilotLoad() {
+        try { return JSON.parse(localStorage.getItem(PILOT_KEY)) || []; } catch (e) { return []; }
+      }
+      function pilotSave(patch) {
+        if (!pilotVisit) return;
+        for (var k in patch) pilotVisit[k] = patch[k];
+        var all = pilotLoad().filter(function (v) { return v.t !== pilotVisit.t; });
+        all.push(pilotVisit);
+        try { localStorage.setItem(PILOT_KEY, JSON.stringify(all)); } catch (e) {}
+      }
+      function pilotSummary(all, now) {
+        if (!all.length) return "Ring Escape pilot: no gate opens recorded.";
+        var first = all[0].t;
+        function day(t) { return Math.floor((t - first) / 864e5) + 1; }
+        function line(label, list) {
+          var n = function (f) { return list.filter(f).length; };
+          var days = {};
+          list.forEach(function (v) { days[day(v.t)] = 1; });
+          return label + ": " + list.length + " opens on " + Object.keys(days).length + " days, " +
+            n(function (v) { return v.won; }) + " wins, " +
+            n(function (v) { return v.choice === "scroll"; }) + " scrolled, " +
+            n(function (v) { return v.choice === "close"; }) + " closed instead, " +
+            n(function (v) { return !v.choice; }) + " left without choosing";
+        }
+        return ["Ring Escape pilot, today is day " + day(now),
+          line("Week 1", all.filter(function (v) { return day(v.t) <= 7; })),
+          line("Week 2", all.filter(function (v) { var d = day(v.t); return d > 7 && d <= 14; }))
+        ].join("\n");
+      }
+
+      function pilotButton(id, text, cls, onClick, parent) {
+        var b = document.createElement("button");
+        b.type = "button"; b.id = id; b.className = cls; b.textContent = text;
+        b.addEventListener("click", onClick);
+        parent.appendChild(b);
+        return b;
+      }
+
+      pilotButton("btn-pilot-copy", "Copy my pilot results", "btn-ghost", function () {
+        var text = pilotSummary(pilotLoad(), Date.now());
+        var btn = this;
+        var fallback = function () { window.prompt("Copy this and send it back:", text); };
+        if (!navigator.clipboard) return fallback();
+        navigator.clipboard.writeText(text).then(function () { btn.textContent = "Copied. Paste it to us."; }, fallback);
+      }, $("screen-setup"));
+
+      if (pilotApp) {
+        var pilotName = PILOT_APPS[pilotApp];
+        var buttons = document.querySelector(".result-buttons");
+        var goScroll = function () {
+          pilotSave({ choice: "scroll" });
+          location.href = "shortcuts://run-shortcut?name=Ring%20Pass&input=text&text=" + pilotApp;
+        };
+        var btnOpen = pilotButton("btn-pilot-open", "OPEN " + pilotName.toUpperCase(), "btn-gold", goScroll, buttons);
+        var btnClose = pilotButton("btn-pilot-close", "I’m done — not scrolling", "btn-ghost", function () {
+          pilotSave({ choice: "close" });
+          $("result-word").textContent = "NICE";
+          $("result-sub").textContent = "You can close this page now.";
+          $("gate-line").hidden = true;
+          Array.prototype.forEach.call(buttons.children, function (b) { b.hidden = true; });
+        }, buttons);
+        $("btn-scroll").addEventListener("click", goScroll);
+
+        var pilotShowResult = showResult;
+        showResult = function () {
+          var kind = G.ending;
+          pilotShowResult();
+          var through = kind === "escaped" || kind === "quit";
+          if (kind === "escaped") pilotSave({ won: true });
+          $("btn-next").hidden = true;
+          $("btn-setup").hidden = true;
+          $("btn-again").hidden = through;
+          btnOpen.hidden = !through;
+          btnClose.hidden = false;
+        };
+
+        pilotVisit = { t: Date.now(), app: pilotApp, won: false, choice: null };
+        pilotSave({});
+        setMode("limit");
+        $("mode-play").parentNode.hidden = true;
+        show("setup");
+      }
+    </script>
+  </body>
+</html>
