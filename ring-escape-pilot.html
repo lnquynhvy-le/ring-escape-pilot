@@ -1572,7 +1572,7 @@
         pilotVisit = { t: Date.now(), app: pilotApp, won: false, choice: null };
         pilotSave({});
         setMode("limit");
-        $("mode-play").parentNode.hidden = true;
+        $("label-mode").hidden = $("mode-play").parentNode.hidden = $("mode-duo").parentNode.hidden = true;
         show("setup");
       }
     </script>
