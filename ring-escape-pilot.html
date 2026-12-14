@@ -1231,7 +1231,7 @@
           gateLine.hidden = false;
         } else if (limitTrapped) {
           gateLine.textContent = mode === "duo"
-            ? "DUO: the music ended before you both got out, so the together timer didn't start. Play again together — no price is paid for losing the game, only for hitting Ignore during the timer."
+            ? "DUO: the music ended before you both got out, so the together timer didn't start. Play again together, or scroll anyway — no price is paid for losing the game, only for hitting Ignore during the timer."
             : "You lost the win — not access. You played the whole song, brain on. Play again to earn it, or scroll anyway, no guilt.";
           gateLine.hidden = false;
         } else {
@@ -1244,7 +1244,7 @@
         verdict.className = "call-verdict " + (G.callCorrect ? "right" : "wrong");
         $("result-streak").textContent = streak > 0 ? "Call streak: " + streak : "Streak reset — call the next one.";
         $("btn-next").hidden = !(escaped && level < LEVEL_RINGS.length);
-        $("btn-scroll").hidden = !limitTrapped || mode === "duo";
+        $("btn-scroll").hidden = !limitTrapped;
         $("btn-again").textContent = mode === "duo" ? "PLAY DUO AGAIN" : "PLAY AGAIN";
         show("result");
         G = null;
