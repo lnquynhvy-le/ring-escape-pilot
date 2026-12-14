@@ -1576,5 +1576,23 @@
         show("setup");
       }
     </script>
+    <script data-goatcounter="https://ringescape.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+    <script>
+      "use strict";
+      /* Visit counter: page views plus finished and escaped rounds. No cookies. */
+      var countNote = document.createElement("p");
+      countNote.style.cssText = "font-size:11px;opacity:.6;text-align:center;margin:10px 0 0";
+      countNote.textContent = "We count visits and finished rounds. No cookies, no names.";
+      $("screen-setup").appendChild(countNote);
+      var countedShowResult = showResult;
+      showResult = function () {
+        var kind = G && G.ending;
+        countedShowResult();
+        var gc = window.goatcounter;
+        if (!gc || !gc.count) return; // blocked or still loading: skip, never break the game
+        gc.count({ path: "round-finished", event: true });
+        if (kind === "escaped") gc.count({ path: "round-escaped", event: true });
+      };
+    </script>
   </body>
 </html>
